@@ -1,164 +1,113 @@
-# Adaptive Conformal Inference and AgACI for Financial Volatility Forecasting
+# Adaptive Conformal Inference and Online Aggregation for Financial Volatility Forecasting
 
-This repository contains a group project developed for the **Time Series and Financial Time Series** course at **Sapienza University of Rome**.
+This group project explores uncertainty quantification in financial volatility forecasting by combining GARCH-family models, Adaptive Conformal Inference (ACI) and an online expert aggregation approach inspired by Aggregated Adaptive Conformal Inference (AgACI).
 
-The project investigates the problem of **uncertainty quantification in financial volatility forecasting** through the application of **Adaptive Conformal Inference (ACI)** and **Aggregated Adaptive Conformal Inference (AgACI)**.
+Developed as part of the Time Series and Financial Time Series course at Sapienza University of Rome, the project investigates how prediction intervals can adapt to changing market conditions and distributional shifts.
 
-While a large literature focuses on producing accurate volatility forecasts, obtaining reliable measures of uncertainty remains considerably more challenging. Financial markets are characterized by volatility clustering, heavy tails and frequent distributional shifts, all of which can undermine the assumptions underlying traditional prediction methods.
+## Motivation
 
-To address this problem, we combined volatility modelling techniques from the GARCH family with adaptive conformal prediction methods capable of updating prediction intervals over time.
+Financial time series exhibit volatility clustering, heavy tails and time-varying distributions, making reliable uncertainty estimation particularly challenging.
 
-Microsoft (**MSFT**) daily returns were used as an empirical case study.
+Our objective was to explore how classical volatility models can be combined with adaptive conformal prediction methods to construct prediction intervals that respond to changes in the underlying data distribution.
 
----
+## Data
 
-## Repository Contents
+The empirical analysis uses daily returns from Microsoft (MSFT) and the S&P 500 over the period 2015–2023. Squared returns are used as an observable proxy for conditional variance.
 
-- `Part1_ACI_Theory.pdf` – Theoretical review of Adaptive Conformal Inference under distribution shift.
-- `Part2_ACI_AgACI_Implementation.pdf` – Empirical implementation of ACI and AgACI for volatility forecasting.
-- `Project_Presentation.pdf` – Final presentation summarizing methodology, implementation and results.
-- `PROJECT_OVERVIEW.md` – Additional description of the project structure.
-
----
-
-## Project Overview
-
-The project is divided into three main stages.
+## Methodology
 
 ### 1. Volatility Modelling
 
-The first stage focused on modelling volatility through the GARCH family of models.
+We investigated the statistical properties of financial returns through:
 
-After computing Microsoft daily returns, we analysed their statistical properties and investigated the presence of volatility clustering and conditional heteroskedasticity through:
+- Autocorrelation analysis.
+- Ljung–Box tests.
+- ARCH-LM tests.
+- Analysis of volatility clustering and conditional heteroskedasticity.
 
-- Autocorrelation analysis
-- Ljung-Box tests
-- ARCH-LM tests
+Nine model specifications were considered by combining three volatility models with three conditional distributions.
 
-The results confirmed the presence of significant ARCH effects, making GARCH-type models appropriate for the analysis.
+| Volatility Models | Conditional Distributions |
+| --- | --- |
+| sGARCH | Normal |
+| eGARCH | Student-t |
+| apARCH | Generalized Error Distribution (GED) |
 
-Several model specifications were considered.
+Models were compared using log-likelihood, Akaike Information Criterion (AIC) and Bayesian Information Criterion (BIC).
 
-#### Models
+Among the specifications considered, apARCH(1,1) with Student-t innovations achieved the lowest AIC, while eGARCH(1,1) with Student-t innovations achieved the lowest BIC.
 
-- sGARCH
-- eGARCH
-- apARCH
-
-#### Conditional Distributions
-
-- Normal
-- Student-t
-- GED
-
-Models were compared using:
-
-- Log-Likelihood
-- Akaike Information Criterion (AIC)
-- Bayesian Information Criterion (BIC)
-
-The analysis showed that asymmetric volatility models combined with heavy-tailed distributions provided the best fit to the data.
-
-While **apARCH(1,1) with Student-t innovations** achieved the best information criteria, **eGARCH(1,1) with Student-t innovations** delivered comparable performance with lower computational complexity and was therefore selected for the conformal prediction stage.
-
----
+The eGARCH(1,1) specification was selected for the main adaptive forecasting experiments, balancing model fit and parsimony.
 
 ### 2. Adaptive Conformal Inference (ACI)
 
-After selecting a volatility model, Adaptive Conformal Inference was applied to construct prediction intervals with target miscoverage level
+We applied Adaptive Conformal Inference to GARCH-based variance forecasts to investigate prediction interval calibration under changing distributional conditions.
 
-**α = 0.05**
+Unlike classical conformal prediction, ACI dynamically adjusts the miscoverage parameter in response to observed prediction errors.
 
-corresponding to a nominal coverage level of 95%.
+The experiments considered:
 
-Unlike standard conformal prediction methods, which rely on exchangeability assumptions, ACI dynamically updates the miscoverage parameter over time in order to adapt to distributional changes.
+- Adaptive and non-adaptive calibration.
+- Simple and momentum-based updates.
+- Normalized and non-normalized conformity scores.
+- Different adaptation rates.
 
-Several configurations were analysed:
+Particular attention was given to the adaptation parameter γ and its role in balancing responsiveness to distributional changes with the stability of prediction intervals.
 
-- Adaptive vs Non-Adaptive approaches
-- Simple vs Momentum updates
-- Normalized vs Non-normalized conformity scores
+### 3. Online Expert Aggregation
 
-Particular attention was devoted to the role of the adaptation parameter **γ**, which controls the speed at which the algorithm reacts to coverage errors.
+The choice of adaptation rate represents an important challenge in Adaptive Conformal Inference.
 
-The empirical analysis showed that:
+Inspired by AgACI, we explored an alternative approach based on combining multiple adaptive experts associated with different values of γ.
 
-- Adaptive methods were generally more robust under distributional shifts.
-- Normalized conformity scores produced more stable coverage behaviour.
-- Simple and Momentum updates generated similar results.
-- The quality of the underlying volatility model directly affected interval performance.
-- Larger γ values increased responsiveness but could also lead to instability when chosen excessively large.
+Rather than aggregating prediction interval bounds directly, our implementation aggregates the experts' adaptive miscoverage parameters using Bernstein Online Aggregation (BOA) and a squared-loss criterion.
 
----
+We also investigated a dynamic expert-selection strategy as an alternative to weighted aggregation.
 
-### 3. Aggregated Adaptive Conformal Inference (AgACI)
+## Empirical Analysis
 
-One of the main limitations of ACI is the need to select a specific value for γ.
+The experiments examine three main aspects of adaptive prediction:
 
-To overcome this issue, we implemented **Aggregated Adaptive Conformal Inference (AgACI)**.
+- **Calibration:** empirical miscoverage relative to the target level.
+- **Efficiency:** normalized prediction interval width.
+- **Adaptability:** sensitivity to different adaptation rates and changing market conditions.
 
-Instead of relying on a single adaptation rate, AgACI simultaneously combines multiple adaptive experts associated with different γ values:
+The analysis highlights the challenges of balancing these objectives when applying adaptive prediction methods to financial time series.
 
-- 0.001
-- 0.004
-- 0.007
-- 0.010
-- 0.013
+## Repository Structure
 
-Each expert generates its own adaptive prediction intervals.
-
-The experts are then aggregated through **BOA (Bernstein Online Aggregation)**, an online learning procedure that dynamically assigns larger weights to experts that perform better over time.
-
-AgACI was also compared with a **Naive Strategy**, which periodically selects the expert that achieved the best recent performance.
-
-This comparison allowed us to evaluate whether dynamic aggregation provides benefits relative to selecting a single expert ex ante.
-
----
-
-## Main Findings
-
-The project led to the following conclusions:
-
-- Microsoft returns exhibit clear volatility clustering and significant ARCH effects.
-- Asymmetric GARCH models with Student-t innovations provide the most realistic description of volatility dynamics.
-- Adaptive Conformal Inference improves interval reliability when the underlying distribution changes over time.
-- The adaptation parameter γ plays a crucial role in determining the behaviour of ACI.
-- AgACI eliminates the need to commit to a single adaptation rate by combining multiple adaptive experts.
-- Online expert aggregation provides a more robust framework for uncertainty quantification in financial volatility forecasting.
-
----
-
-## Skills Demonstrated
-
-- Financial Time Series Analysis
-- Volatility Modelling
-- GARCH Family Models
-- Model Selection and Evaluation
-- Statistical Testing
-- Conformal Prediction
-- Adaptive Conformal Inference (ACI)
-- Aggregated Adaptive Conformal Inference (AgACI)
-- Online Learning and Expert Aggregation
-- Financial Econometrics
-- R Programming
-- Reproducible Research with R Markdown
-
----
+| File | Description |
+| --- | --- |
+| `Part1_ACI_Theory.pdf` | Theoretical background, volatility model selection and ACI experiments. |
+| `Part2_ACI_AgACI_Implementation.pdf` | AgACI-inspired online aggregation and dynamic expert selection. |
+| `Project_Presentation.pdf` | Summary of the methodology and empirical analysis. |
+| `PROJECT_OVERVIEW.md` | Additional project documentation. |
 
 ## Tools and Libraries
 
-- R
-- R Markdown
-- quantmod
-- rugarch
-- opera
+- **R** — Statistical analysis and numerical implementation.
+- **R Markdown** — Research documentation.
+- **quantmod** — Financial data acquisition and processing.
+- **rugarch** — GARCH modelling and forecasting.
+- **opera** — Online prediction and expert aggregation.
+- **FinTS and forecast** — Financial time series analysis and statistical testing.
 
----
+## References
 
-## Team
+- Gibbs, I. and Candès, E. (2021). *Adaptive Conformal Inference Under Distribution Shift.*
+- Zaffran, M. et al. (2022). *Adaptive Conformal Predictions for Time Series.*
 
-This project was developed as a group assignment by:
+## Contributors
 
 - Elisa Battista
 - Simone Cuonzo
 - Lorenzo Di Giannantonio
+
+## Academic Context
+
+**Course:** Time Series and Financial Time Series  
+**Programme:** MSc Financial Risk and Data Analysis  
+**Institution:** Sapienza University of Rome  
+**Completed:** January 2025
+
+This repository preserves the original group coursework. The empirical analysis is exploratory, and the proposed aggregation procedures require further validation.
